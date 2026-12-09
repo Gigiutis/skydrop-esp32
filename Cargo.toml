@@ -1,0 +1,15 @@
+[package]
+name = "skydrop-esp32"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+servo-release = []
+
+[dependencies]
+esp-hal = { version = "=1.0.0", features = ["esp32", "unstable"] }
+esp-bootloader-esp-idf = { version = "0.4", features = ["esp32"] }
+esp-println = { version = "0.15", features = ["esp32"] }
+
+[profile.release]
+opt-level = "s"

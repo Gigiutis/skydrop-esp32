@@ -22,6 +22,7 @@ const IMU: u8 = 0x68;
 const SAMPLE_COUNT: usize = 600;
 const SAMPLE_INTERVAL: Duration = Duration::from_millis(10);
 const PRE_RELEASE_SAMPLES: usize = 50;
+static SAMPLES: static_cell::StaticCell<[Sample; SAMPLE_COUNT]> = static_cell::StaticCell::new();
 
 #[derive(Clone, Copy, Default)]
 struct Sample {
@@ -37,14 +38,18 @@ fn main() -> ! {
         .expect("I2C configuration")
         .with_sda(peripherals.GPIO21)
         .with_scl(peripherals.GPIO22);
-    let arm = Input::new(peripherals.GPIO27, InputConfig::default().with_pull(Pull::Up));
+    let arm = Input::new(
+        peripherals.GPIO27,
+        InputConfig::default().with_pull(Pull::Up),
+    );
 
     let mut identity = [0];
     if bus.write_read(IMU, &[0x75], &mut identity).is_err() || identity[0] != 0x68 {
         fail("MPU6050 missing at 0x68");
     }
     // Wake the sensor, set its filter, and select the ±16 g range.
-    bus.write(IMU, &[0x6B, 0x01]).unwrap_or_else(|_| fail("MPU6050 wake failed"));
+    bus.write(IMU, &[0x6B, 0x01])
+        .unwrap_or_else(|_| fail("MPU6050 wake failed"));
     delay.delay_millis(100);
     bus.write(IMU, &[0x1A, 0x03, 0x00, 0x18])
         .unwrap_or_else(|_| fail("MPU6050 configuration failed"));
@@ -65,28 +70,32 @@ fn main() -> ! {
     #[cfg(feature = "servo-release")]
     let pwm_timer = {
         let mut pwm_timer = ledc.timer::<LowSpeed>(timer::Number::Timer0);
-        pwm_timer.configure(timer::config::Config {
-            duty: timer::config::Duty::Duty12Bit,
-            clock_source: timer::LSClockSource::APBClk,
-            frequency: Rate::from_hz(50),
-        }).expect("servo timer");
+        pwm_timer
+            .configure(timer::config::Config {
+                duty: timer::config::Duty::Duty12Bit,
+                clock_source: timer::LSClockSource::APBClk,
+                frequency: Rate::from_hz(50),
+            })
+            .expect("servo timer");
         pwm_timer
     };
 
     #[cfg(feature = "servo-release")]
     let release_channel = {
         let mut output = ledc.channel(channel::Number::Channel0, peripherals.GPIO18);
-        output.configure(channel::config::Config {
-            timer: &pwm_timer,
-            duty_pct: 6, // 1.2 ms, initial latch position
-            drive_mode: DriveMode::PushPull,
-        }).expect("servo channel");
+        output
+            .configure(channel::config::Config {
+                timer: &pwm_timer,
+                duty_pct: 6, // 1.2 ms, initial latch position
+                drive_mode: DriveMode::PushPull,
+            })
+            .expect("servo channel");
         output
     };
 
     println!("Recording starts in 3 seconds.");
     delay.delay_millis(3000);
-    let mut samples = [Sample::default(); SAMPLE_COUNT];
+    let samples = SAMPLES.init_with(|| [Sample::default(); SAMPLE_COUNT]);
     let start = Instant::now();
     let mut next = start;
     let mut cue_us = 0;
@@ -103,12 +112,17 @@ fn main() -> ! {
 
         let time_us = start.elapsed().as_micros();
         let mut raw = [0; 6];
-        let acceleration = bus.write_read(IMU, &[0x3B], &mut raw).ok().map(|()| [
-            i16::from_be_bytes([raw[0], raw[1]]),
-            i16::from_be_bytes([raw[2], raw[3]]),
-            i16::from_be_bytes([raw[4], raw[5]]),
-        ]);
-        *sample = Sample { time_us, acceleration };
+        let acceleration = bus.write_read(IMU, &[0x3B], &mut raw).ok().map(|()| {
+            [
+                i16::from_be_bytes([raw[0], raw[1]]),
+                i16::from_be_bytes([raw[2], raw[3]]),
+                i16::from_be_bytes([raw[4], raw[5]]),
+            ]
+        });
+        *sample = Sample {
+            time_us,
+            acceleration,
+        };
         next = Instant::now().max(next + SAMPLE_INTERVAL);
     }
 
@@ -117,9 +131,12 @@ fn main() -> ! {
 
     // Repeat the capture so a serial terminal can connect after the drop.
     loop {
-        println!("# BEGIN,scale_lsb_per_g=2048,cue_us={cue_us},servo={}", cfg!(feature = "servo-release"));
+        println!(
+            "# BEGIN,scale_lsb_per_g=2048,cue_us={cue_us},servo={}",
+            cfg!(feature = "servo-release")
+        );
         println!("time_us,ax_raw,ay_raw,az_raw");
-        for sample in &samples {
+        for sample in samples.iter() {
             match sample.acceleration {
                 Some([x, y, z]) => println!("{},{x},{y},{z}", sample.time_us),
                 None => println!("{},,,", sample.time_us),

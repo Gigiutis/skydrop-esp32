@@ -5,7 +5,9 @@ edition.workspace = true
 
 [dependencies]
 skydrop = { path = ".." }
-espflash = { version = "=4.7.0", default-features = false, features = ["serialport"] }
+# Pin the classic ESP32 RAM stub that passed the emulator flash readback.
+# The separate 4.7 CLI is only used by developers to generate images.
+espflash = { version = "=4.6.0", default-features = false, features = ["serialport"] }
 serialport = { version = "=4.10.1", default-features = false }
 sha2 = "0.10"
 md-5 = "0.10"

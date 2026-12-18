@@ -47,6 +47,18 @@ fn port() -> Result<serialport::SerialPortInfo> {
     {
         return Ok(p);
     }
+    // PTYs are usable serial devices but are not enumerated as USB bridges.
+    #[cfg(target_os = "linux")]
+    if name
+        .strip_prefix("/dev/pts/")
+        .and_then(|n| n.parse::<u32>().ok())
+        .is_some()
+    {
+        return Ok(serialport::SerialPortInfo {
+            port_name: name,
+            port_type: serialport::SerialPortType::Unknown,
+        });
+    }
     #[cfg(windows)]
     if name
         .to_ascii_uppercase()

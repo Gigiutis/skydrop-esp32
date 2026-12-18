@@ -76,17 +76,24 @@ impl Link {
         if dev.crystal_frequency != XtalFrequency::_40Mhz {
             return Err("Expected a 40 MHz classic ESP32 crystal.".into());
         }
-        // espflash 4.7 defaults unknown sizes to 4 MiB. Do not rely on that
+        // espflash defaults unknown sizes to 4 MiB. Do not rely on that
         // fallback. Its flash_detect leaves the actual RDID in the W0 register.
         f.flash_detect()?.ok_or("Flash did not respond")?;
-        let raw = f.connection().read_reg(chip.spi_registers().w0())?;
+        let regs = chip.spi_registers();
+        if f.connection().read_reg(regs.cmd())? & (1 << 18) != 0 {
+            return Err("Flash ID read still busy. No changes made.".into());
+        }
+        let raw = f.connection().read_reg(regs.w0())?;
         let bytes = checked_size(raw)?;
         if bytes != (1u32 << (20 + dev.flash_size.encode_flash_size()?)) {
             return Err("Flash size readings disagree. Nothing was written.".into());
         }
+        let rev = dev
+            .revision
+            .map(|(a, b)| format!("{a}.{b}"))
+            .unwrap_or_else(|| "unknown".into());
         println!(
-            "Classic ESP32, revision {:?}, {} MiB detected. Using the first 4 MiB.",
-            dev.revision,
+            "Classic ESP32, revision {rev}, {} MiB detected. Using the first 4 MiB.",
             bytes >> 20
         );
         Ok(Self { flasher: f, manual })

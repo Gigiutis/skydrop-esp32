@@ -38,6 +38,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libsdl2-2.0-0 libslirp0 libpixman-1-0 libglib2.0-0t64
           cd "$RUNNER_TEMP"
           curl --retry 4 -fsSL https://github.com/esp-rs/espup/releases/download/v0.19.0/espup-x86_64-unknown-linux-gnu -o espup
           curl --retry 4 -fsSL https://github.com/esp-rs/espflash/releases/download/v4.7.0/espflash-x86_64-unknown-linux-gnu.zip -o flash.zip
@@ -49,6 +51,7 @@ jobs:
           HASH
           unzip -oq flash.zip
           tar -xf qemu.tar.xz
+          ./qemu/bin/qemu-system-xtensa --version
           chmod +x espup espflash
           ./espup install --targets esp32 --toolchain-version 1.100.0.0 --crosstool-toolchain-version 16.1.0_20260609 --export-file "$RUNNER_TEMP/esp-env"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
@@ -62,6 +65,8 @@ jobs:
           python3 tools/build.py --qemu
       - name: Boot, interrupt saves, reboot and compare exported CSV
         run: python3 tools/qemu_test.py
+      - name: Install and export through a virtual ESP32 serial connection
+        run: python3 tools/serial_test.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ESP32-flash-at-0x0

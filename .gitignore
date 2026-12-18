@@ -1,1 +1,12 @@
 /target/
+/Exports/
+/build/
+/dist/
+/kit/
+*.part
+__pycache__/
+*.pyc
+*.zip
+.venv/
+Thumbs.db
+desktop.ini

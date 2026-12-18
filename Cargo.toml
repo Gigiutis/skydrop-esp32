@@ -1,17 +1,26 @@
-[package]
-name = "skydrop-esp32"
-version = "0.1.0"
+[workspace]
+members = ["board", "desk"]
+default-members = [".", "desk"]
+resolver = "3"
+exclude = ["vendor/xtensa-lx-rt"]
+
+[patch.crates-io]
+# Backport esp-rs/esp-hal#6497. Split startup assembly can link out of order.
+xtensa-lx-rt = { path = "vendor/xtensa-lx-rt" }
+
+[workspace.package]
+version = "1.0.0"
 edition = "2024"
 
-[features]
-servo-release = []
-
-[dependencies]
-esp-hal = { version = "=1.0.0", features = ["esp32", "unstable"] }
-esp-bootloader-esp-idf = { version = "0.4", features = ["esp32"] }
-esp-println = { version = "0.15", features = ["esp32"] }
-
-static_cell = "2.1"
+[package]
+name = "skydrop"
+version.workspace = true
+edition.workspace = true
+description = "SkyDrop flight controller and onboard record format"
 
 [profile.release]
 opt-level = "s"
+codegen-units = 1
+lto = "thin"
+panic = "abort"
+strip = "debuginfo"

@@ -1,9 +1,5 @@
-[build]
-target = "xtensa-esp32-none-elf"
+[target.xtensa-esp32-none-elf]
 rustflags = ["-C", "link-arg=-Tlinkall.x"]
 
-[target.xtensa-esp32-none-elf]
-runner = "espflash flash --monitor"
-
-[unstable]
-build-std = ["core"]
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

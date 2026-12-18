@@ -1,0 +1,11 @@
+[package]
+name = "skydrop-desk"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+skydrop = { path = ".." }
+espflash = { version = "=4.7.0", default-features = false, features = ["serialport"] }
+serialport = { version = "=4.10.1", default-features = false }
+sha2 = "0.10"
+md-5 = "0.10"

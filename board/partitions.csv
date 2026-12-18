@@ -1,0 +1,3 @@
+# Name,Type,SubType,Offset,Size,Flags
+factory,app,factory,0x10000,0xF0000,
+skydrop,0x40,0x00,0x100000,0x300000,

@@ -1,0 +1,25 @@
+[package]
+name = "skydrop-fw"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "skydrop-fw"
+test = false
+bench = false
+
+[features]
+default = []
+servo = ["dep:embedded-hal"]
+minus = ["servo"]
+bench = ["servo"]
+
+[dependencies]
+skydrop = { path = ".." }
+# Later HAL series require ESP32 rev 3. WROOM-32D can contain earlier silicon.
+esp-hal = { version = "=1.1.2", features = ["esp32", "unstable"] }
+esp-bootloader-esp-idf = { version = "=0.5.0", features = ["esp32"] }
+esp-println = { version = "=0.17.0", features = ["esp32", "uart"], default-features = false }
+esp-storage = { version = "=0.9.0", features = ["esp32"] }
+embedded-storage = "=0.3.1"
+embedded-hal = { version = "=1.0.0", optional = true }

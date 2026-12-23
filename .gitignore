@@ -1,5 +1,11 @@
 /target/
 /Exports/
+SkyDrop-backup.bin
+Summary.csv
+Run-*.csv
+SkyDrop-trials*.csv
+SkyDrop-trials*.json
+.DS_Store
 /build/
 /dist/
 /kit/

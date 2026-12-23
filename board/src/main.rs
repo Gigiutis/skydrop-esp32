@@ -2,8 +2,6 @@
 #![no_main]
 #![forbid(unsafe_code)]
 
-mod sensor;
-
 use esp_hal::{
     delay::Delay,
     gpio::{Input, InputConfig, Pull},
@@ -15,7 +13,7 @@ use esp_println::println;
 use skydrop::{
     flight::{Controller, Gesture, Mode, Output, PERIOD_US, RUN_US, Settings},
     imu::{Decoder, G},
-    journal,
+    journal, sensor,
 };
 use skydrop_fw::Storage;
 
@@ -68,7 +66,7 @@ fn halt(message: &str) -> ! {
 #[esp_hal::main]
 fn main() -> ! {
     let p = esp_hal::init(esp_hal::Config::default());
-    let delay = Delay::new();
+    let mut delay = Delay::new();
     let pin = Input::new(p.GPIO27, InputConfig::default().with_pull(Pull::Up));
 
     // No PWM at boot. In logger builds GPIO18 stays low for the entire run.
@@ -135,7 +133,7 @@ fn main() -> ! {
     wdt.set_timeout(MwdtStage::Stage0, Duration::from_millis(1500));
     wdt.enable();
     wdt.feed();
-    if sensor::init(&mut bus).is_err() {
+    if sensor::init(&mut bus, &mut delay).is_err() {
         wdt.disable();
         halt("SENSOR check 0x68 3V3 SDA21 SCL22 AD0=GND then EN");
     }
@@ -198,6 +196,13 @@ fn main() -> ! {
         });
         if log.push(frame).is_err() {
             flash_ok = false;
+            // No further detections. Don't truncate a pulse train that has
+            // already started just because the log write failed.
+            #[cfg(feature = "servo")]
+            while control.release_active(elapsed(), pin.is_low()) {
+                wdt.feed();
+                delay.delay_millis(1);
+            }
             break;
         }
         count += 1;

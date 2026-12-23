@@ -6,3 +6,4 @@
 pub mod flight;
 pub mod imu;
 pub mod journal;
+pub mod sensor;

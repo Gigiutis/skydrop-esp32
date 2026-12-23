@@ -18,6 +18,9 @@ version.workspace = true
 edition.workspace = true
 description = "SkyDrop flight controller and onboard record format"
 
+[dependencies]
+embedded-hal = "=1.0.0"
+
 [profile.release]
 opt-level = "s"
 codegen-units = 1

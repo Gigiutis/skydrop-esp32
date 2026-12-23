@@ -79,6 +79,79 @@ fn startup_grounded_bounce_and_overlong_press_never_arm() {
 }
 
 #[test]
+fn both_jumper_edges_allow_short_bounce_but_missing_observation_resets_the_hold() {
+    for gap in [false, true] {
+        let mut g = Gesture::default();
+        let mut starts = Vec::new();
+        for t in (0..=5000).step_by(5) {
+            if gap && (1600..1900).contains(&t) {
+                continue;
+            }
+            let low =
+                (1200..1215).contains(&t) || (1220..3200).contains(&t) || (3210..3225).contains(&t);
+            if g.update(t, low) {
+                starts.push(t);
+            }
+        }
+        if gap {
+            assert!(starts.is_empty());
+        } else {
+            assert_eq!(starts, [3325]);
+        }
+    }
+    let mut g = Gesture::default();
+    for t in (0..=5000).step_by(10) {
+        assert!(!g.update(t, (1200..3500).contains(&t) && t % 30 != 0));
+    }
+}
+
+#[test]
+fn a_short_hold_cannot_be_pieced_together_from_several_taps() {
+    let mut g = Gesture::default();
+    for t in (0..=5500).step_by(10) {
+        assert!(!g.update(t, (1300..2190).contains(&t) || (2250..3100).contains(&t)));
+    }
+}
+
+#[test]
+fn storage_failure_can_only_finish_an_existing_release_until_cancel_or_deadline() {
+    let (mut c, mut s) = setup(Mode::AutoPlus, STILL);
+    assert!(!c.release_active(3_500_000, false));
+    advance(&mut c, &mut s, 3_510_000, 7, FALL);
+    assert!(c.release_active(3_570_010, false));
+    assert!(!c.release_active(3_580_000, true));
+    assert!(c.release_active(4_369_999, false));
+    assert!(!c.release_active(4_370_000, false));
+    step(&mut c, &mut s, 3_580_000, STILL, true);
+    assert!(!c.release_active(3_590_000, false));
+    assert_eq!(releases(&s), 1);
+}
+
+#[test]
+fn bench_does_not_drive_on_a_bouncing_or_interrupted_release() {
+    for long in [false, true] {
+        let (mut c, mut s) = setup(Mode::BenchMinus, STILL);
+        for i in 351..=610 {
+            let high = if long { 5 } else { 1 };
+            let grounded = i == 370 || (375..540).contains(&i) || (540 + high..550).contains(&i);
+            step(&mut c, &mut s, i * 10_000, STILL, grounded);
+            if i < 560 {
+                assert_eq!(releases(&s), 0);
+            }
+        }
+        assert_eq!(releases(&s), usize::from(!long));
+        assert_eq!(
+            c.summary().outcome,
+            if long {
+                Outcome::Cancelled
+            } else {
+                Outcome::BenchCommand
+            }
+        );
+    }
+}
+
+#[test]
 fn supported_in_every_orientation_never_fires_by_time() {
     for a in [
         [G, 0, 0],

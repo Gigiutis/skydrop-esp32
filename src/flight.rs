@@ -167,32 +167,73 @@ enum Phase {
     #[default]
     NeedOpen,
     Open(u64),
+    Ready,
     Pressed(u64),
-    Confirm(u64),
+    Confirm {
+        start: u64,
+        open: u64,
+    },
+}
+
+enum Contact {
+    Waiting,
+    Accepted,
+    Rejected,
 }
 
 /// One deliberate open -> held low -> debounced open sequence.
 /// Starting with the strap already installed never qualifies.
 #[derive(Default)]
-pub struct Gesture(Phase);
+pub struct Gesture {
+    phase: Phase,
+    last: Option<u64>,
+}
 impl Gesture {
     pub fn update(&mut self, ms: u64, ground: bool) -> bool {
+        matches!(self.advance(ms, ground), Contact::Accepted)
+    }
+    fn advance(&mut self, ms: u64, ground: bool) -> Contact {
         use Phase::*;
-        self.0 = match (self.0, ground) {
+        // Loss of observation must never count as holding a jumper.
+        if self
+            .last
+            .replace(ms)
+            .is_some_and(|last| ms < last || ms - last > 100)
+        {
+            self.phase = NeedOpen;
+        }
+        self.phase = match (self.phase, ground) {
             (NeedOpen, false) => Open(ms),
-            (Open(start), true) if ms.saturating_sub(start) >= 1000 => Pressed(ms),
+            (Open(start), _) if ms - start >= 1000 => {
+                if ground {
+                    Pressed(ms)
+                } else {
+                    Ready
+                }
+            }
             (Open(_), true) => NeedOpen,
-            (Pressed(start), _) if ms.saturating_sub(start) > 5000 => NeedOpen,
-            (Pressed(start), false) if ms.saturating_sub(start) >= 1000 => Confirm(ms),
-            (Pressed(_), false) => Open(ms),
-            (Confirm(_), true) => NeedOpen,
-            (Confirm(start), false) if ms.saturating_sub(start) >= 100 => {
-                self.0 = NeedOpen;
-                return true;
+            (Ready, true) => Pressed(ms),
+            // Ignore short contact bounce on insertion without crediting it
+            // toward the hold. A real interruption starts a new sequence.
+            (Pressed(start), false) if ms - start < 30 => Ready,
+            (Pressed(start), false) if (1000..=5000).contains(&(ms - start)) => {
+                Confirm { start, open: ms }
+            }
+            (Pressed(start), true) if ms - start <= 5000 => Pressed(start),
+            (Confirm { start, open }, true) if ms - open < 30 && ms - start <= 5000 => {
+                Pressed(start)
+            }
+            (Confirm { open, .. }, false) if ms - open >= 100 => {
+                self.phase = NeedOpen;
+                return Contact::Accepted;
+            }
+            (Pressed(_), _) | (Confirm { .. }, true) => {
+                self.phase = NeedOpen;
+                return Contact::Rejected;
             }
             (same, _) => same,
         };
-        false
+        Contact::Waiting
     }
 }
 
@@ -232,7 +273,7 @@ pub struct Controller {
     rest: Rest,
     qualified: bool,
     low: Option<(u32, u16)>,
-    manual_start: Option<u32>,
+    manual: Gesture,
     driven: bool,
     stop_at: Option<u32>,
 }
@@ -248,13 +289,23 @@ impl Controller {
             rest: Rest::default(),
             qualified: false,
             low: None,
-            manual_start: None,
+            // GPIO27 must have been continuously open through preflight.
+            manual: Gesture {
+                phase: Phase::Ready,
+                last: None,
+            },
             driven: false,
             stop_at: None,
         })
     }
     pub fn summary(&self) -> Summary {
         self.summary
+    }
+
+    /// On a storage error, allow only a release already issued to finish.
+    /// The cancel input still terminates that output immediately.
+    pub fn release_active(&self, t: u32, ground: bool) -> bool {
+        self.driven && !ground && self.stop_at.is_some_and(|end| t < end)
     }
 
     // Called only while the outcome is Pending. Terminal outcomes are latched.
@@ -301,18 +352,16 @@ impl Controller {
                 self.summary.outcome = Outcome::NotStill;
                 return None;
             }
-            if ground {
-                let start = *self.manual_start.get_or_insert(t);
-                if t - start > 5_000_000 {
-                    self.summary.outcome = Outcome::Cancelled;
-                }
-            } else if let Some(start) = self.manual_start.take() {
-                if (1_000_000..=5_000_000).contains(&(t - start)) && self.rest.ready(t, 500_000, 45)
-                {
+            match self.manual.advance(u64::from(t / 1000), ground) {
+                Contact::Waiting => (),
+                Contact::Accepted if self.rest.ready(t, 500_000, 45) => {
                     f.flags |= MANUAL;
                     return self.mode.pulse().map(Output::Release);
                 }
-                self.summary.outcome = Outcome::Cancelled;
+                _ => {
+                    self.summary.outcome = Outcome::Cancelled;
+                    f.flags |= CANCEL;
+                }
             }
             return None;
         }
@@ -418,7 +467,7 @@ impl Controller {
         }
         if self.summary.outcome != Outcome::Pending {
             f.flags |= INHIBIT;
-            if self.driven && (ground || self.stop_at.is_none_or(|end| t >= end)) {
+            if self.driven && !self.release_active(t, ground) {
                 if let Some(at) = drive(Output::Off) {
                     f.output_us = Some(at);
                     f.flags |= OFF;

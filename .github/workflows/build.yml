@@ -34,6 +34,13 @@ jobs:
           rustup toolchain install 1.100.1 --profile minimal
           cargo +1.100.1 test --locked --release
           cargo +1.100.1 build --locked --release -p skydrop-desk
+      - name: Collect locked dependency notices
+        run: python3 tools/notices.py build/THIRD-PARTY.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Dependency-notices
+          path: build/THIRD-PARTY.txt
+          if-no-files-found: error
       - name: Pinned Xtensa compiler, espflash and Espressif QEMU
         shell: bash
         run: |
@@ -98,7 +105,17 @@ jobs:
         with:
           name: Synthetic-example
           path: kit/Example
-      - name: Test the Windows menu and open a backup from Explorer
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Dependency-notices
+          path: kit
+      - name: Build the release ZIP and exercise the extracted Windows application
         run: |
           Rename-Item kit/skydrop-desk.exe SkyDrop.exe
-          python tools/kit_test.py kit
+          python tools/package_release.py pack kit dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: SkyDrop-release
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0

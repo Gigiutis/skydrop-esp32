@@ -1,0 +1,22 @@
+SIMULATED DATA ONLY    /    DO NOT FLASH THE EXAMPLE
+
+Synthetic-backup.bin is a 3 MiB log region created by the project's
+QEMU-only example. It contains no installer or bootable firmware.
+The example generated samples and event times in software without a
+physical sensor, servo or parachute. Do not present these as trial results.
+
+Drag this backup onto SkyDrop.exe. After it finishes, close the console
+with Enter. The new Exports/Batch-... folder should contain the same four
+CSV files as this Example/CSV folder, plus a copy of the raw backup.
+
+Run 001    Saved         2,400 rows    Simulated output event
+Run 002    Incomplete      500 rows    Power interruption simulated
+Run 003    Saved         2,400 rows    Logger only
+
+Read Summary.csv first. In Run-001.csv, index 490 illustrates clipping,
+505 a bus error and 506 a stale sample. A blank axis value is missing
+data. Never fill it with zero. Run-002-PARTIAL.csv ends at the last
+intact page. Run-003.csv has a detection but no release command.
+
+Use comma-separated import if your spreadsheet opens everything in one
+column. Numbers use a decimal point. Keep the original text and backup.

@@ -1,0 +1,45 @@
+SKYDROP 1.0.0    /    PHYSICS EXPO    /    WINDOWS x64
+
+Use this only with a lightweight school model, an independent passive
+parachute and a supervising teacher. Never use it for a person, animal
+or valuable load. The board, sensor, power, timing, latch and parachute
+have not been checked on physical hardware. Use video alone if in doubt.
+
+FIRST FIVE MINUTES
+
+1. Extract the entire ZIP to a writable folder. Read SkyDrop-Field-Guide.pdf
+   and SkyDrop-Wiring.pdf. The last guide page is a printable trial log.
+2. Keep SkyDrop.exe beside the firmware folder. Open it, enter 7 and look for
+   five OK lines. Use 0 to exit. This test does not require a board.
+3. Try the simulated example. Drag Example/Synthetic-backup.bin onto
+   SkyDrop.exe. Compare the new Exports batch with Example/CSV. Those
+   readings are fictional. Do not count them as experimental data.
+4. For the tabletop check, connect only the verified sensor and USB data
+   cable. Leave the jumper out and disconnect any other power and servo.
+   Choose 1 for LOGGER, 2 for live status and 3 for backup and CSV export.
+   Installation replaces the board program and partition table. Use only
+   a dedicated classic ESP32 and follow the guide before you confirm.
+5. Store each whole Exports/Batch-... folder in a second location. Option 6
+   can permanently erase every on-board run. Leave it alone during setup.
+
+PASSIVE TRIALS
+
+Use LOGGER or video alone. Keep any servo disconnected. Use an open passive
+parachute and a clear, soft landing area. Never drop with a cable attached.
+An event in the data does not establish release, impact or canopy opening.
+Options 4 and 5 are optional existing servo images, outside the passive
+procedure. Do not rely on them for recovery.
+
+WHAT ELSE IS HERE
+
+firmware/              Five merged images and their SHA-256 manifest
+Example/               Simulated backup, CSV files and reading notes
+source/                Project source for the exact release commit
+BUILD.txt              Commit, checks and verification limits
+SHA256SUMS.txt         Hashes of the other files in this extracted folder
+THIRD-PARTY.txt        Dependency information and license notices
+
+The portable Windows tool is unsigned. Follow school software policy.
+No Python, Rust, IDE, network or separate flashing tool is required to use
+it. Your board may need its manufacturer's Windows USB-to-serial driver.
+Development tools and third-party build dependencies are separate.

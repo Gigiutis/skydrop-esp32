@@ -57,8 +57,13 @@ def main():
         out=root/"Exports"/"Batch-001"
         check_csv(out)
         require((out/"SkyDrop-backup.bin").read_bytes()==logs,"transferred logs do not match flash")
+        interact(app,path,"6\n{port}\nM\n\n\n0\n","All runs kept.")
+        require(path.read_bytes()==before,"blank confirmation erased logs")
+        require((root/"Exports"/"Batch-002"/"SkyDrop-backup.bin").read_bytes()==logs,
+                "cancelled clear did not archive")
+        print("PASS: blank confirmation preserves all runs and saves a verified backup.")
         interact(app,path,"6\n{port}\nM\n\nCLEAR ALL\n0\n","Checked empty")
-        require((root/"Exports"/"Batch-002"/"SkyDrop-backup.bin").read_bytes()==logs,"failed to archive")
+        require((root/"Exports"/"Batch-003"/"SkyDrop-backup.bin").read_bytes()==logs,"failed to archive")
         require(path.read_bytes()==before[:LOG]+b"\xff"*len(logs),"incorrect erase range")
         print("PASS: virtual serial install, independent readback, export, backup and isolated log erase.")
 

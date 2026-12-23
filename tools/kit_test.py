@@ -46,12 +46,19 @@ def run_kit(original):
             require((batch / "SkyDrop-backup.bin").read_bytes() == sample.read_bytes(),
                     "example backup did not round-trip")
             comparator = original / "Example" / "CSV"
-            if comparator.exists():
-                for csv in batch.glob("*.csv"):
-                    require((comparator / csv.name).read_bytes() == csv.read_bytes(),
-                            "Windows CSV differs from the reference export")
-        check_csv(kit / "Exports" / "Batch-001")
+            require({x.name for x in batch.glob("*.csv")} ==
+                    {x.name for x in comparator.glob("*.csv")}, "unexpected CSV files")
+            for csv in batch.glob("*.csv"):
+                require((comparator / csv.name).read_bytes() == csv.read_bytes(),
+                        "Windows CSV differs from the reference export")
         print("PASS: Explorer-style backup argument, separate batches and raw readback.")
+        truncated = kit / "truncated sample.bin"
+        truncated.write_bytes(sample.read_bytes()[:-1])
+        error = execute(truncated, keys="\n", ok=False)
+        require("Expected a 3 MiB SkyDrop backup" in error, error)
+        require(not list((kit / "Exports" / "Batch-003").glob("*")), "invalid data exported")
+        check_csv(kit / "Exports" / "Batch-001")
+        print("PASS: truncated backup rejected without replacing previous CSVs.")
         image = fw / "logger.bin"
         clean = image.read_bytes()
         image.write_bytes(clean[:-1] + bytes([clean[-1] ^ 1]))

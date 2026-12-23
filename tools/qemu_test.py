@@ -6,6 +6,7 @@ receives synthetic sensor data. It has no PWM driver.
 from pathlib import Path
 from hashlib import md5
 import csv
+import shutil
 import os
 import queue
 import subprocess
@@ -28,7 +29,9 @@ def launch(path, marker, mode=None):
     cmd = [QEMU, "-nographic", "-machine", "esp32", "-monitor", "none",
            "-serial", "stdio", "-no-reboot", "-drive", f"file={path.name},if=mtd,format=raw"]
     lines = queue.Queue()
-    with subprocess.Popen(cmd, cwd=path.parent, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+    # On Linux the stdio backend closes the UART on EOF from /dev/null.
+    # Keep the input pipe open until the marker is read and QEMU exits.
+    with subprocess.Popen(cmd, cwd=path.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT,
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as proc:
         def reader():
@@ -153,4 +156,13 @@ if __name__=="__main__":
         flash_exercise(path)
         if "--skip-export" not in sys.argv:
             export_test(path)
+            if "--example" in sys.argv:
+                # Only the validated synthetic log area and CSVs, never an emulator
+                # executable, marker, or flash dump, belong in the Windows kit.
+                batch = path.parent / "Exports" / "Batch-001"
+                example = BUILD / "Example"
+                (example / "CSV").mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(batch / "SkyDrop-backup.bin", example / "Synthetic-backup.bin")
+                for csv_file in batch.glob("*.csv"):
+                    shutil.copyfile(csv_file, example / "CSV" / csv_file.name)
     print("QEMU checks complete. No physical sensors, USB bridge, power circuit or latch tested.")

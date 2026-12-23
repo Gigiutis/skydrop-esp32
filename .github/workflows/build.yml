@@ -41,7 +41,7 @@ jobs:
           name: Dependency-notices
           path: build/THIRD-PARTY.txt
           if-no-files-found: error
-      - name: Pinned Xtensa compiler, espflash and Espressif QEMU
+      - name: Verify pinned espup, espflash and Espressif QEMU
         shell: bash
         run: |
           set -euo pipefail
@@ -60,9 +60,17 @@ jobs:
           tar -xf qemu.tar.xz
           ./qemu/bin/qemu-system-xtensa --version
           chmod +x espup espflash
-          ./espup install --targets esp32 --toolchain-version 1.100.0.0 --crosstool-toolchain-version 16.1.0_20260609 --export-file "$RUNNER_TEMP/esp-env"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP/qemu/bin" >> "$GITHUB_PATH"
+      - name: Install the verified Xtensa compiler with authenticated GitHub API requests
+        shell: bash
+        env:
+          # The build job has contents: read. Shared runners can exhaust anonymous API limits.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          ./espup install --targets esp32 --toolchain-version 1.100.0.0 --crosstool-toolchain-version 16.1.0_20260609 --export-file "$RUNNER_TEMP/esp-env"
       - name: Cross-compile five images and check the flash map
         shell: bash
         run: |

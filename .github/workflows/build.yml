@@ -1,5 +1,11 @@
 name: Firmware
-on: [push, pull_request, workflow_dispatch]
+on:
+  # The documentation supplement reuses the published executable and firmware.
+  push:
+    branches-ignore: [docs/skydrop-assembly-1]
+    tags-ignore: [v1.0.0-docs.1]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 

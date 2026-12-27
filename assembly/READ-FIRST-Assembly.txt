@@ -1,0 +1,44 @@
+SkyDrop  |  Illustrated assembly supplement for v1.0.0
+======================================================
+
+Start with SkyDrop-Illustrated-Assembly.pdf in this folder.
+
+  Pages 1-6     Assemble the lightweight foam model and open parachute.
+                Use the separate SkyDrop trial sheet.pdf for all 15
+                teacher-approved trials. Record every attempt on video.
+  Pages 7-11    Optional USB logger and CSV export, on a table only.
+  Page 12       Demonstrate the paper arm and cover with no power.
+  Pages 13-16   Optional restrained SG90 demonstration only if every
+                component and the separate servo supply are confirmed.
+  Page 17       Troubleshooting and references.
+
+The trial sheet is the original blank classroom form. It is separate from
+the shorter page in SkyDrop-Field-Guide.pdf and from sensor CSV exports.
+Everything in Example is simulated.
+
+Leave both unidentified lithium cells disconnected. Set the MT3608 and
+capacitor aside. This supplement uses no battery circuit. All electronics
+stay on the table. Do not use AUTO for this activity. Do not rely on
+electronics for recovery. Never use a person, animal or valuable load.
+
+On Windows x64 extract the entire archive into a new writable folder.
+Use SkyDrop.exe with the firmware folder beside it. With no board
+attached, choose 7 and look for five OK lines. Exit with 0. You can drag
+Example/Synthetic-backup.bin onto the app and compare the new batch with
+Example/CSV. Follow school software policy for the unsigned application.
+
+The drawings are functional illustrations. Dimensions are examples.
+No hardware, physical fit, load, timing or recovery was verified.
+
+The original 75 files from the v1.0.0 kit are unchanged. SHA256SUMS.txt
+in this folder still describes only that original kit. The separate
+ASSEMBLY-SHA256SUMS.txt covers every file except itself, including the
+original manifest. Assembly-source/render_assembly.py is the editable PDF
+source. Its rendering dependencies are only needed to edit the document.
+The Inter font terms are in source/docs/Inter-OFL.txt.
+
+Original release
+https://github.com/Gigiutis/skydrop-esp32/releases/tag/v1.0.0
+
+Illustrated supplement
+https://github.com/Gigiutis/skydrop-esp32/releases/tag/v1.0.0-docs.1
